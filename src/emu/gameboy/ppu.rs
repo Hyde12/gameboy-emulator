@@ -92,6 +92,9 @@ impl Gameboy {
             self.ppu.fetcher_x = 0;
             self.enter_mode(PPUMode::Mode0);
             self.ppu.window_y = 0;
+            self.ppu.window_y_condition = false;
+            self.ppu.penalty = 0;
+            self.ppu.object_count = 0;
             self.ppu.fifo = PixelFifo {
                 object_pixel_fifo: [(0, 0); 16],
                 pixel_fifo: [0; 16],
@@ -108,6 +111,12 @@ impl Gameboy {
         self.ppu.dots += 1;
 
         if self.ppu.mode == PPUMode::Mode2 {
+            // The window Y condition is sampled at the start of visible scanlines.
+            // WY=144 is offscreen and must not enable the window during VBlank.
+            if self.ppu.dots == 1 && self.ly < SCREEN_HEIGHT as u8 && self.wy == self.ly {
+                self.ppu.window_y_condition = true;
+            }
+
             if self.ppu.dots % 2 == 1 {
                 if self.ppu.object_count < 10 {
                     let object_height = if self.lcdc & 0b0000_0100 == 0 { 8 } else { 16 };
@@ -135,11 +144,6 @@ impl Gameboy {
 
             // go to mode 3 after oam stuff
             if self.ppu.dots == 80 {
-                // check if it's a window line and activate if true
-                if self.wy == self.ly {
-                    self.ppu.window_y_condition = true;
-                }
-
                 self.ppu.oam_buffer[0..self.ppu.object_count as usize]
                     .sort_by_key(|obj| (obj.1, obj.4));
                 self.enter_mode(PPUMode::Mode3);
@@ -327,11 +331,6 @@ impl Gameboy {
 
         // End of Scanline
         if self.ppu.dots == 456 {
-            // if wy and ly are the same, window y condition is activated
-            if self.wy == self.ly {
-                self.ppu.window_y_condition = true;
-            }
-
             if self.ppu.mode == PPUMode::Mode1 && self.ly == 0 {
                 // edge case because vblank sets ly to 0 a bit early
                 self.enter_mode(PPUMode::Mode2);

@@ -103,18 +103,13 @@ impl Gameboy {
         match address {
             ROM_BANK_0..VRAM_START => self.rom.read_rom_data(address),
             VRAM_START..EXT_RAM_START => {
-                if self.ppu.mode == PPUMode::Mode3 {
-                    return 0xFF;
-                }
+                // if self.ppu.mode == PPUMode::Mode3 {
+                //     return 0xFF;
+                // }
 
                 self.vram[address - VRAM_START]
             }
-            EXT_RAM_START..WRAM_1_START => {
-                if self.rom.ram_enable {
-                    return self.rom.external_ram[address - EXT_RAM_START];
-                }
-                0xFF
-            }
+            EXT_RAM_START..WRAM_1_START => self.rom.read_ram_data(address - EXT_RAM_START),
             WRAM_1_START..WRAM_2_START => self.wram_1[address - WRAM_1_START],
             WRAM_2_START..ECH_RAM_START => self.wram_2[address - WRAM_2_START],
             ECH_RAM_START..OAM_START => {
@@ -144,15 +139,11 @@ impl Gameboy {
                 self.rom.write_rom_logic(address, value);
             }
             VRAM_START..EXT_RAM_START => {
-                if self.ppu.mode != PPUMode::Mode3 {
-                    self.vram[address - VRAM_START] = value
-                }
+                // if self.ppu.mode != PPUMode::Mode3 {
+                // }
+                self.vram[address - VRAM_START] = value
             }
-            EXT_RAM_START..WRAM_1_START => {
-                if self.rom.ram_enable {
-                    self.rom.external_ram[address - EXT_RAM_START] = value
-                }
-            }
+            EXT_RAM_START..WRAM_1_START => self.rom.write_ram_data(address - EXT_RAM_START, value),
             WRAM_1_START..WRAM_2_START => self.wram_1[address - WRAM_1_START] = value,
             WRAM_2_START..ECH_RAM_START => self.wram_2[address - WRAM_2_START] = value,
             ECH_RAM_START..OAM_START => {
@@ -241,7 +232,7 @@ impl Gameboy {
             TAC => self.tac = value,
 
             // GRAPHICS
-            STAT => self.stat = value,
+            STAT => self.stat = (self.stat & 0b1000_0111) | (value & 0b0111_1000),
             LCDC => self.lcdc = value,
             LY => {}
             LYC => {

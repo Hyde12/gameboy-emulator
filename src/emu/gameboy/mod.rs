@@ -271,7 +271,22 @@ impl Gameboy {
         }
     }
 
+    fn joyp_low_nibble(&self) -> u8 {
+        let mut low = 0x0F;
+
+        if self.joyp & 0x20 == 0 {
+            low &= self.select_state;
+        }
+        if self.joyp & 0x10 == 0 {
+            low &= self.dpad_state;
+        }
+
+        low
+    }
+
     pub fn handle_input(&mut self, key: Key, is_pressed: bool) {
+        let before = self.joyp_low_nibble();
+
         let mapping = match key {
             Key::X => Some((0, &mut self.select_state)),
             Key::Z => Some((1, &mut self.select_state)),
@@ -290,6 +305,11 @@ impl Gameboy {
             } else {
                 *state |= 1 << bit;
             }
+        }
+
+        let after = self.joyp_low_nibble();
+        if before & !after & 0x0F != 0 {
+            self.interrupt_flag |= 0x10;
         }
     }
 
