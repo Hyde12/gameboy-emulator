@@ -206,11 +206,11 @@ impl Gameboy {
                         let tile_data_low;
                         let tile_data_high;
 
-                        let mut row = (self.ly - (sprite_y - 16)) * 2;
+                        let mut row = (self.ly as i16 - (sprite_y as i16 - 16)) * 2;
 
                         if !is_tall {
                             if tile_attributes & 0b0100_0000 != 0 {
-                                row = (7 - (self.ly - (sprite_y - 16))) * 2;
+                                row = (7 - (self.ly as i16 - (sprite_y as i16 - 16))) * 2;
                             }
 
                             tile_data_low = self.vram
@@ -219,7 +219,7 @@ impl Gameboy {
                                 [(0x8001 + (tile_index as usize * 16) + row as usize) - VRAM_START];
                         } else {
                             if tile_attributes & 0b0100_0000 != 0 {
-                                row = (15 - (self.ly - (sprite_y - 16))) * 2;
+                                row = (15 - (self.ly as i16 - (sprite_y as i16 - 16))) * 2;
                             }
 
                             let tile_index = if self.ly < sprite_y.saturating_add(7) {

@@ -9,9 +9,9 @@ const HEIGHT: usize = 144;
 
 fn main() {
     let mut gameboy = Gameboy::new();
-    let rom_path = String::from("ROMs/tetris.gb");
+    let rom_path = String::from("ROMs/smario.gb");
 
-    if let Err(load) = gameboy.rom.load_rom(rom_path) {
+    if let Err(_load) = gameboy.rom.load_rom(rom_path) {
         panic!("Could not find ROM.");
     }
 

@@ -136,7 +136,7 @@ impl Gameboy {
 
         match address {
             ROM_BANK_0..VRAM_START => {
-                println!("wtf");
+                self.rom.write_rom_logic(address, value);
             }
             VRAM_START..EXT_RAM_START => {
                 if self.ppu.mode != PPUMode::Mode3 {
