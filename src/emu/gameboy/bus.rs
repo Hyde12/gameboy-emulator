@@ -109,7 +109,12 @@ impl Gameboy {
 
                 self.vram[address - VRAM_START]
             }
-            EXT_RAM_START..WRAM_1_START => self.rom.external_ram[address - EXT_RAM_START],
+            EXT_RAM_START..WRAM_1_START => {
+                if self.rom.ram_enable {
+                    return self.rom.external_ram[address - EXT_RAM_START];
+                }
+                0xFF
+            }
             WRAM_1_START..WRAM_2_START => self.wram_1[address - WRAM_1_START],
             WRAM_2_START..ECH_RAM_START => self.wram_2[address - WRAM_2_START],
             ECH_RAM_START..OAM_START => {
@@ -143,7 +148,11 @@ impl Gameboy {
                     self.vram[address - VRAM_START] = value
                 }
             }
-            EXT_RAM_START..WRAM_1_START => self.rom.external_ram[address - EXT_RAM_START] = value,
+            EXT_RAM_START..WRAM_1_START => {
+                if self.rom.ram_enable {
+                    self.rom.external_ram[address - EXT_RAM_START] = value
+                }
+            }
             WRAM_1_START..WRAM_2_START => self.wram_1[address - WRAM_1_START] = value,
             WRAM_2_START..ECH_RAM_START => self.wram_2[address - WRAM_2_START] = value,
             ECH_RAM_START..OAM_START => {

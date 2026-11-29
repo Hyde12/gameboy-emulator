@@ -9,7 +9,7 @@ const HEIGHT: usize = 144;
 
 fn main() {
     let mut gameboy = Gameboy::new();
-    let rom_path = String::from("ROMs/smario.gb");
+    let rom_path = String::from("ROMs/kirby.gb");
 
     if let Err(_load) = gameboy.rom.load_rom(rom_path) {
         panic!("Could not find ROM.");

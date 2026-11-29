@@ -93,7 +93,7 @@ impl Gameboy {
             self.enter_mode(PPUMode::Mode0);
             self.ppu.window_y = 0;
             self.ppu.fifo = PixelFifo {
-                object_pixel_fifo: [(0, true); 16],
+                object_pixel_fifo: [(0, 0); 16],
                 pixel_fifo: [0; 16],
                 obj_len: 0,
                 window_triggered: false,
@@ -242,23 +242,12 @@ impl Gameboy {
                             tile_attributes & 0b0010_0000 != 0,
                         );
 
-                        let palette = if tile_attributes & 0b0001_0000 == 0 {
-                            self.obj_palettes.0
-                        } else {
-                            self.obj_palettes.1
-                        };
-
                         for (i, n) in (0..8).enumerate() {
                             let tile_color_index = (tile >> (16 - ((i + 1) * 2))) & 0b11;
-                            let tile_color = match tile_color_index {
-                                0 => 50,
-                                1..=3 => (palette >> (tile_color_index * 2)) & 0b11,
-                                _ => unreachable!(),
-                            };
 
                             if self.ppu.fifo.object_pixel_fifo[n as usize].0 == 0 {
                                 self.ppu.fifo.object_pixel_fifo[n as usize] =
-                                    (tile_color, tile_attributes & 0b1000_0000 > 0);
+                                    (tile_color_index as u8, tile_attributes);
                             }
                         }
 
@@ -274,15 +263,22 @@ impl Gameboy {
                     self.ppu.fifo.discarded_pixels -= 1;
                 } else {
                     // push to the screen, convert them to colors first. if the bg/window prio is off then just return white/lightest color.
+                    let palette = if obj_pixel.1 & 0b0001_0000 == 0 {
+                        self.obj_palettes.0
+                    } else {
+                        self.obj_palettes.1
+                    };
+
                     self.screen_buffer
                         [(self.ppu.fifo.lx) as usize + (self.ly as usize * SCREEN_WIDTH)] =
                         pallete_conversion(
                             if has_obj
                                 && self.lcdc & 0b0000_0010 > 0
-                                && (!obj_pixel.1 || self.ppu.fifo.pixel_fifo[0] == 0)
-                                && obj_pixel.0 != 50
+                                && (obj_pixel.1 & 0b1000_0000 == 0
+                                    || self.ppu.fifo.pixel_fifo[0] == 0)
+                                && obj_pixel.0 != 0
                             {
-                                obj_pixel.0
+                                (palette >> (obj_pixel.0 * 2)) & 0b11
                             } else if self.lcdc & 0b0000_0001 == 1 {
                                 (self.obj_palettes.2 >> (self.ppu.fifo.pixel_fifo[0] * 2)) & 0b11
                             } else {
@@ -295,6 +291,7 @@ impl Gameboy {
                 // "shifts" the pixels so the one pushed to the screen is removed
                 if has_obj {
                     self.ppu.fifo.object_pixel_fifo.copy_within(1.., 0);
+                    self.ppu.fifo.object_pixel_fifo[15] = (0, 0);
                     self.ppu.fifo.obj_len -= 1;
                 }
 
@@ -307,7 +304,7 @@ impl Gameboy {
                     self.enter_mode(PPUMode::Mode0);
                     self.ppu.fetcher_x = 0;
                     self.ppu.object_count = 0;
-                    self.ppu.fifo.object_pixel_fifo = [(0, true); 16];
+                    self.ppu.fifo.object_pixel_fifo = [(0, 0); 16];
 
                     // if the window y was triggered increment it
                     if self.ppu.fifo.window_triggered {
@@ -316,7 +313,7 @@ impl Gameboy {
 
                     // reset fifo
                     self.ppu.fifo = PixelFifo {
-                        object_pixel_fifo: [(0, true); 16],
+                        object_pixel_fifo: [(0, 0); 16],
                         pixel_fifo: [0; 16],
                         obj_len: 0,
                         window_triggered: false,
