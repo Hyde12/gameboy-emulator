@@ -1,17 +1,18 @@
 mod bus;
 mod cpu_alu;
 mod ppu;
+mod rom;
 mod timers;
 
 use std::io::{self, Write};
 
 use minifb::Key;
 
+use crate::emu::gameboy::rom::ROMData;
 use crate::emu::helpers::{pallete_conversion, tile_data_reading};
 
 use super::helpers::combine_bytes;
 use super::registers::{FlagRegister, Register, Register8};
-use super::rom::ROMData;
 
 // // // Specifications
 // // Screen
@@ -58,6 +59,7 @@ const LY: usize = 0xFF44;
 const LYC: usize = 0xFF45;
 const WY: usize = 0xFF4A;
 const WX: usize = 0xFF4B;
+const BG_PALETTE: usize = 0xFF47;
 const OBJ_PALETTE_1: usize = 0xFF48;
 const OBJ_PALETTE_2: usize = 0xFF49;
 const OAM_DMA: usize = 0xFF46;
@@ -144,7 +146,7 @@ pub struct Gameboy {
     scx: u8,
     wy: u8,
     wx: u8,
-    obj_palettes: (u8, u8),
+    obj_palettes: (u8, u8, u8),
 
     // Input
     joyp: u8,
@@ -189,13 +191,13 @@ impl Gameboy {
             hram: [0; HRAM_SIZE],
 
             // registers
-            a_reg: Register::new(0x01),
-            b_reg: Register::new(0xFF),
-            c_reg: Register::new(0x13),
-            d_reg: Register::new(0x00),
-            e_reg: Register::new(0xC1),
-            h_reg: Register::new(0x84),
-            l_reg: Register::new(0x03),
+            a_reg: Register::new(0),
+            b_reg: Register::new(0),
+            c_reg: Register::new(0),
+            d_reg: Register::new(0),
+            e_reg: Register::new(0),
+            h_reg: Register::new(0),
+            l_reg: Register::new(0),
             f_reg: FlagRegister::new(0x0),
             pc: ENTRY_POINT as u16,
             sp: 0xFFFE,
@@ -203,24 +205,24 @@ impl Gameboy {
             // interrupts
             ime: 0x00,
             interrupt_enable: 0x00,
-            interrupt_flag: 0x00,
+            interrupt_flag: 0xE0,
 
             // timing
             sysclck: 0,
             tima: 0x00,
             tma: 0x00,
-            tac: 0x00,
-            stat: 0x81,
+            tac: 0xF8,
+            stat: 0x80,
 
             // graphics
-            lcdc: 0x91,
+            lcdc: 0,
             ly: 0x00,
             lyc: 0x00,
             scy: 0x00,
             scx: 0x00,
             wy: 0x00,
             wx: 0x00,
-            obj_palettes: (0xFF, 0xFF),
+            obj_palettes: (0xFF, 0xFF, 0xFF),
 
             // input
             joyp: 0xCF,

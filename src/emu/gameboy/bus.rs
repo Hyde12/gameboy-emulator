@@ -101,12 +101,7 @@ impl Gameboy {
         self.t_cycle_add(4);
 
         match address {
-            0x00..=0xFF if !self.rom.boot_rom_finished => {
-                self.rom.boot_rom_data[address - ROM_BANK_0]
-            }
-
-            ROM_BANK_0..ROM_BANK_1 => self.rom.data[address - ROM_BANK_0],
-            ROM_BANK_1..VRAM_START => self.rom.data[address - ROM_BANK_0],
+            ROM_BANK_0..VRAM_START => self.rom.read_rom_data(address),
             VRAM_START..EXT_RAM_START => {
                 if self.ppu.mode == PPUMode::Mode3 {
                     return 0xFF;
@@ -197,6 +192,7 @@ impl Gameboy {
             WX => self.wx,
             OBJ_PALETTE_1 => self.obj_palettes.0,
             OBJ_PALETTE_2 => self.obj_palettes.1,
+            BG_PALETTE => self.obj_palettes.2,
 
             // Input
             JOYP => {
@@ -251,6 +247,7 @@ impl Gameboy {
             WX => self.wx = value,
             OBJ_PALETTE_1 => self.obj_palettes.0 = value,
             OBJ_PALETTE_2 => self.obj_palettes.1 = value,
+            BG_PALETTE => self.obj_palettes.2 = value,
             OAM_DMA => {
                 let orig_source = value as usize * 0x100;
 

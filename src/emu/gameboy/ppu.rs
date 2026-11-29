@@ -247,6 +247,7 @@ impl Gameboy {
                         } else {
                             self.obj_palettes.1
                         };
+
                         for (i, n) in (0..8).enumerate() {
                             let tile_color_index = (tile >> (16 - ((i + 1) * 2))) & 0b11;
                             let tile_color = match tile_color_index {
@@ -283,7 +284,7 @@ impl Gameboy {
                             {
                                 obj_pixel.0
                             } else if self.lcdc & 0b0000_0001 == 1 {
-                                self.ppu.fifo.pixel_fifo[0]
+                                (self.obj_palettes.2 >> (self.ppu.fifo.pixel_fifo[0] * 2)) & 0b11
                             } else {
                                 0
                             },

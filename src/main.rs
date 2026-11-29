@@ -11,7 +11,9 @@ fn main() {
     let mut gameboy = Gameboy::new();
     let rom_path = String::from("ROMs/tetris.gb");
 
-    gameboy.rom.load_rom(rom_path);
+    if let Err(load) = gameboy.rom.load_rom(rom_path) {
+        panic!("Could not find ROM.");
+    }
 
     // TODO: Actual Options Menu
     let mut window_options = WindowOptions::default();
